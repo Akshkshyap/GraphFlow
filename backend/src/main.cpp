@@ -1,24 +1,30 @@
 #include "../include/Graph.h"
 
-void printPath(pair<long long, vector<int>> result) {
+void printComponents(const Graph& g) {
 
-    if (result.first == -1) {
-        cout << "No path exists." << endl;
-        return;
-    }
+    auto components = g.connectedComponents();
 
-    cout << "Shortest distance: "
-         << result.first << endl;
+    cout << "Total components: "
+         << components.size() << endl;
 
-    cout << "Shortest path: ";
+    for (size_t i = 0; i < components.size(); i++) {
 
-    for (size_t i = 0; i < result.second.size(); i++) {
+        cout << "Component " << i + 1 << ": ";
 
-        cout << result.second[i];
-
-        if (i + 1 < result.second.size()) {
-            cout << " -> ";
+        for (int vertex : components[i]) {
+            cout << vertex << " ";
         }
+
+        cout << endl;
+    }
+}
+
+void printIsolatedVertices(const Graph& g) {
+
+    cout << "Isolated vertices: ";
+
+    for (int vertex : g.getIsolatedVertices()) {
+        cout << vertex << " ";
     }
 
     cout << endl;
@@ -28,40 +34,88 @@ int main() {
 
     Graph g(false);
 
-    for (int i = 1; i <= 4; i++) {
+    for (int i = 1; i <= 6; i++) {
         g.addVertex(i);
     }
 
     g.addEdge(1, 2, 5);
-    g.addEdge(1, 3, 10);
-    g.addEdge(2, 4, 3);
-    g.addEdge(3, 4, 2);
+    g.addEdge(2, 3, 4);
+    g.addEdge(3, 1, 2);
+    g.addEdge(3, 4, 7);
+    g.addEdge(4, 5, 3);
+    g.addEdge(5, 6, 6);
+
+    cout << boolalpha;
 
     cout << "Original Graph:" << endl;
-
     g.displayGraph();
 
-    cout << "\nShortest distances from vertex 1:" << endl;
+    cout << "\nContains cycle: "
+         << g.hasCycle() << endl;
 
-    auto distances = g.dijkstra(1);
+    cout << "Is connected: "
+         << g.isConnected() << endl;
 
-    for (const auto& node : distances) {
+    cout << "Can 1 reach 6: "
+         << g.isReachable(1, 6) << endl;
 
-        cout << node.first << " -> ";
+    printComponents(g);
 
-        if (node.second == LLONG_MAX) {
-            cout << "INF";
-        }
-        else {
-            cout << node.second;
-        }
+    // Remove an edge to break the cycle
+    cout << "\nRemoving edge (1, 3)..." << endl;
 
-        cout << endl;
-    }
+    g.removeEdge(1, 3);
 
-    cout << "\nShortest path from 1 to 4:" << endl;
+    cout << "Contains cycle: "
+         << g.hasCycle() << endl;
 
-    printPath(g.shortestPath(1, 4));
+    cout << "Is connected: "
+         << g.isConnected() << endl;
 
+    // Simulate a network failure
+    cout << "\nRemoving edge (3, 4)..." << endl;
+
+    g.removeEdge(3, 4);
+
+    cout << "Is connected: "
+         << g.isConnected() << endl;
+
+    cout << "Can 1 reach 6: "
+         << g.isReachable(1, 6) << endl;
+
+    printComponents(g);
+
+    // Isolate a vertex
+    cout << "\nRemoving edge (5, 6)..." << endl;
+
+    g.removeEdge(5, 6);
+
+    printComponents(g);
+
+    printIsolatedVertices(g);
+
+    cout << "\nTesting directed graph:" << endl;
+
+    Graph dg(true);
+
+    dg.addVertex(1);
+    dg.addVertex(2);
+    dg.addVertex(3);
+
+    dg.addEdge(1, 2);
+    dg.addEdge(2, 3);
+
+    cout << "Contains cycle: "
+        << dg.hasCycle() << endl;
+
+    dg.addEdge(3, 1);
+
+    cout << "After adding edge (3, 1): "
+        << dg.hasCycle() << endl;
+
+    dg.removeEdge(3, 1);
+
+    cout << "After removing edge (3, 1): "
+        << dg.hasCycle() << endl;
     return 0;
 }

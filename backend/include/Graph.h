@@ -22,6 +22,10 @@ private:
     void dfsHelper(int vertex, unordered_set<int>& visited, vector<int>& result) const;
 
     void dijkstraHelper(int source, unordered_map<int, long long>& dist, unordered_map<int, int>& parent) const;
+
+    bool undirectedCycleHelper(int vertex, int parent, unordered_set<int>& visited) const;
+
+    bool directedCycleHelper(int vertex, unordered_map<int, int>& state) const;
 public:
     Graph(bool directed = false);
 
@@ -45,6 +49,16 @@ public:
 
     pair<long long, vector<int>> shortestPath(int source, int destination) const;
 
+    bool hasCycle() const;
+
+    vector<vector<int>> connectedComponents() const;
+
+    bool isConnected() const;
+
+    vector<int> getIsolatedVertices() const;
+
+    bool isReachable(int source, int destination) const;
+    
     void displayGraph() const;
 };
 
