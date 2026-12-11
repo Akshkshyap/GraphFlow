@@ -3,6 +3,9 @@
 
 #include <iostream>
 #include <unordered_map>
+#include <vector>
+#include <queue>
+#include <unordered_set>
 
 using namespace std;
 
@@ -12,6 +15,7 @@ private:
 
     bool directed;
 
+    void dfsHelper(int vertex, unordered_set<int>& visited, vector<int>& result) const;
 public:
     Graph(bool directed = false);
 
@@ -27,6 +31,9 @@ public:
 
     int getVertexCount() const;
     int getEdgeCount() const;
+
+    vector<int> BFS(int start) const;
+    vector<int> DFS(int start) const;
 
     void displayGraph() const;
 };
