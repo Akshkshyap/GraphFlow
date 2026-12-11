@@ -35,3 +35,20 @@ target_link_libraries(server PRIVATE
     graph_engine
     Crow::Crow
 )
+
+# Automated graph tests
+
+enable_testing()
+
+add_executable(graph_tests
+    backend/tests/GraphTest.cpp
+)
+
+target_link_libraries(graph_tests PRIVATE
+    graph_engine
+)
+
+# Keep assertions enabled in tests on GCC/Clang
+target_compile_options(graph_tests PRIVATE -UNDEBUG)
+
+add_test(NAME GraphTests COMMAND graph_tests)
