@@ -1,0 +1,18 @@
+# Compiled files
+simulator
+*.exe
+*.out
+*.o
+
+# Build directories
+build/
+
+# VS Code configuration
+.vscode/
+
+# Frontend dependencies
+node_modules/
+dist/
+
+# Environment variables
+.env
