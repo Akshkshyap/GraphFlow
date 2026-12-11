@@ -139,3 +139,43 @@ void Graph::displayGraph() const {
         cout << endl;
     }
 }
+
+vector<int> Graph::getVertices() const {
+
+    vector<int> vertices;
+
+    for (const auto& node : adj) {
+
+        vertices.push_back(node.first);
+    }
+
+    return vertices;
+}
+
+vector<tuple<int, int, int>> Graph::getEdges() const {
+
+    vector<tuple<int, int, int>> edges;
+
+    for (const auto& node : adj) {
+
+        int u = node.first;
+
+        for (const auto& neighbour : node.second) {
+
+            int v = neighbour.first;
+            int weight = neighbour.second;
+
+            if (directed || u <= v) {
+
+                edges.push_back({u, v, weight});
+            }
+        }
+    }
+
+    return edges;
+}
+
+bool Graph::isDirected() const {
+
+    return directed;
+}

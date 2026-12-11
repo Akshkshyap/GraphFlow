@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <functional>
 #include <utility>
+#include <tuple>
 
 using namespace std;
 
@@ -58,7 +59,13 @@ public:
     vector<int> getIsolatedVertices() const;
 
     bool isReachable(int source, int destination) const;
-    
+
+    vector<int> getVertices() const;
+
+    vector<tuple<int, int, int>> getEdges() const;
+
+    bool isDirected() const;
+
     void displayGraph() const;
 };
 
