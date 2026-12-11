@@ -6,7 +6,7 @@ Graph::Graph(bool directed) {
 
 bool Graph::addVertex(int vertex) {
 
-    if (adj.count(vertex)) {
+    if(adj.count(vertex)) {
         return false;
     }
 
@@ -16,18 +16,21 @@ bool Graph::addVertex(int vertex) {
 }
 
 bool Graph::addEdge(int u, int v, int weight) {
-
-    if (!adj.count(u) || !adj.count(v)) {
+    if(weight < 0) {
+        return false;
+    }
+    
+    if(!hasVertex(u) || !hasVertex(v)) {
         return false;
     }
 
-    if (adj[u].count(v)) {
+    if(hasEdge(u, v)) {
         return false;
     }
 
     adj[u][v] = weight;
 
-    if (!directed) {
+    if(!directed) {
         adj[v][u] = weight;
     }
 
@@ -40,7 +43,7 @@ bool Graph::hasVertex(int vertex) const {
 
 bool Graph::hasEdge(int u, int v) const {
 
-    if (!hasVertex(u) || !hasVertex(v)) {
+    if(!hasVertex(u) || !hasVertex(v)) {
         return false;
     }
 
@@ -49,11 +52,11 @@ bool Graph::hasEdge(int u, int v) const {
 
 bool Graph::removeVertex(int vertex) {
 
-    if (!hasVertex(vertex)) {
+    if(!hasVertex(vertex)) {
         return false;
     }
 
-    for (auto& node : adj) {
+    for(auto& node : adj) {
         node.second.erase(vertex);
     }
 
@@ -64,13 +67,13 @@ bool Graph::removeVertex(int vertex) {
 
 bool Graph::removeEdge(int u, int v) {
 
-    if (!hasEdge(u, v)) {
+    if(!hasEdge(u, v)) {
         return false;
     }
 
     adj[u].erase(v);
 
-    if (!directed) {
+    if(!directed) {
         adj[v].erase(u);
     }
 
@@ -78,14 +81,17 @@ bool Graph::removeEdge(int u, int v) {
 }
 
 bool Graph::updateEdgeWeight(int u, int v, int weight) {
+    if(weight < 0) {
+        return false;
+    }
 
-    if (!hasEdge(u, v)) {
+    if(!hasEdge(u, v)) {
         return false;
     }
 
     adj[u][v] = weight;
 
-    if (!directed) {
+    if(!directed) {
         adj[v][u] = weight;
     }
 
@@ -101,16 +107,16 @@ int Graph::getEdgeCount() const {
     int count = 0;
     int selfLoops = 0;
 
-    for (const auto& node : adj) {
+    for(const auto& node : adj) {
 
         count += node.second.size();
 
-        if (node.second.count(node.first)) {
+        if(node.second.count(node.first)) {
             selfLoops++;
         }
     }
 
-    if (!directed) {
+    if(!directed) {
         count = (count + selfLoops) / 2;
     }
 
@@ -119,11 +125,11 @@ int Graph::getEdgeCount() const {
 
 void Graph::displayGraph() const {
 
-    for (const auto& vertex : adj) {
+    for(const auto& vertex : adj) {
 
         cout << vertex.first << " -> ";
 
-        for (const auto& neighbour : vertex.second) {
+        for(const auto& neighbour : vertex.second) {
 
             cout << "(" << neighbour.first
                  << ", " << neighbour.second
