@@ -34,6 +34,89 @@ bool Graph::addEdge(int u, int v, int weight) {
     return true;
 }
 
+bool Graph::hasVertex(int vertex) const {
+    return adj.count(vertex) > 0;
+}
+
+bool Graph::hasEdge(int u, int v) const {
+
+    if (!hasVertex(u) || !hasVertex(v)) {
+        return false;
+    }
+
+    return adj.at(u).count(v) > 0;
+}
+
+bool Graph::removeVertex(int vertex) {
+
+    if (!hasVertex(vertex)) {
+        return false;
+    }
+
+    for (auto& node : adj) {
+        node.second.erase(vertex);
+    }
+
+    adj.erase(vertex);
+
+    return true;
+}
+
+bool Graph::removeEdge(int u, int v) {
+
+    if (!hasEdge(u, v)) {
+        return false;
+    }
+
+    adj[u].erase(v);
+
+    if (!directed) {
+        adj[v].erase(u);
+    }
+
+    return true;
+}
+
+bool Graph::updateEdgeWeight(int u, int v, int weight) {
+
+    if (!hasEdge(u, v)) {
+        return false;
+    }
+
+    adj[u][v] = weight;
+
+    if (!directed) {
+        adj[v][u] = weight;
+    }
+
+    return true;
+}
+
+int Graph::getVertexCount() const {
+    return adj.size();
+}
+
+int Graph::getEdgeCount() const {
+
+    int count = 0;
+    int selfLoops = 0;
+
+    for (const auto& node : adj) {
+
+        count += node.second.size();
+
+        if (node.second.count(node.first)) {
+            selfLoops++;
+        }
+    }
+
+    if (!directed) {
+        count = (count + selfLoops) / 2;
+    }
+
+    return count;
+}
+
 void Graph::displayGraph() const {
 
     for (const auto& vertex : adj) {

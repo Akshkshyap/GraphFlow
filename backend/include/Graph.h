@@ -16,8 +16,17 @@ public:
     Graph(bool directed = false);
 
     bool addVertex(int vertex);
-
     bool addEdge(int u, int v, int weight = 1);
+
+    bool removeVertex(int vertex);
+    bool removeEdge(int u, int v);
+    bool updateEdgeWeight(int u, int v, int weight);
+
+    bool hasVertex(int vertex) const;
+    bool hasEdge(int u, int v) const;
+
+    int getVertexCount() const;
+    int getEdgeCount() const;
 
     void displayGraph() const;
 };
