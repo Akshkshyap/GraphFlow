@@ -1,69 +1,321 @@
 import { useState, useEffect } from "react";
+
 import GraphCanvas from "./components/GraphCanvas";
-import { getGraph } from "./services/api";
+import ControlPanel from "./components/ControlPanel";
+import ResultPanel from "./components/ResultPanel";
+
+import * as api from "./services/api";
+
 import "./App.css";
+
+
+// Validate integer input
+function parseInteger(value) {
+
+    if (String(value).trim() === "") {
+        throw new Error("Please enter all required values");
+    }
+
+    const number = Number(value);
+
+    if (!Number.isInteger(number) ||
+        number < -2147483648 ||
+        number > 2147483647) {
+
+        throw new Error("Please enter a valid integer");
+    }
+
+    return number;
+}
+
+
+// Generate an undirected edge ID
+function edgeId(u, v) {
+
+    return `e-${Math.min(u, v)}-${Math.max(u, v)}`;
+}
+
 
 function App() {
 
     const [elements, setElements] = useState([]);
+
     const [vertexCount, setVertexCount] = useState(0);
     const [edgeCount, setEdgeCount] = useState(0);
-    const [error, setError] = useState("");
 
-    // Fetch graph data from C++ backend
+    const [error, setError] = useState("");
+    const [message, setMessage] = useState("");
+
+    const [result, setResult] = useState(null);
+
+    const [highlightedNodes, setHighlightedNodes] = useState([]);
+    const [highlightedEdges, setHighlightedEdges] = useState([]);
+
+    const [busy, setBusy] = useState(true);
+
+
+    // Fetch graph from backend
     async function loadGraph() {
+
+        const graph = await api.getGraph();
+
+        const nodes = graph.vertices.map(vertex => ({
+
+            data: {
+                id: String(vertex.id)
+            }
+        }));
+
+        const edges = graph.edges.map(edge => ({
+
+            data: {
+                id: edgeId(edge.source, edge.target),
+                source: String(edge.source),
+                target: String(edge.target),
+                weight: edge.weight
+            }
+        }));
+
+        setElements([...nodes, ...edges]);
+
+        setVertexCount(graph.vertexCount);
+        setEdgeCount(graph.edgeCount);
+    }
+
+
+    // Load initial graph
+    useEffect(() => {
+
+        loadGraph()
+            .catch(err => setError(err.message))
+            .finally(() => setBusy(false));
+
+    }, []);
+
+
+    // Handle all button operations
+    async function handleAction(action, ...args) {
+
+        setBusy(true);
+
+        setError("");
+        setMessage("");
+
+        setResult(null);
+
+        setHighlightedNodes([]);
+        setHighlightedEdges([]);
 
         try {
 
-            setError("");
+            const values = args.map(parseInteger);
 
-            const graph = await getGraph();
+            let response;
 
-            // Convert vertices into Cytoscape format
-            const nodes = graph.vertices.map(vertex => ({
+            let graphModified = false;
 
-                data: {
-                    id: String(vertex.id)
+            switch (action) {
+
+                case "addVertex":
+
+                    response = await api.addVertex(values[0]);
+
+                    graphModified = true;
+
+                    break;
+
+
+                case "removeVertex":
+
+                    response = await api.removeVertex(values[0]);
+
+                    graphModified = true;
+
+                    break;
+
+
+                case "addEdge":
+
+                    response = await api.addEdge(
+                        values[0],
+                        values[1],
+                        values[2]
+                    );
+
+                    graphModified = true;
+
+                    break;
+
+
+                case "removeEdge":
+
+                    response = await api.removeEdge(
+                        values[0],
+                        values[1]
+                    );
+
+                    graphModified = true;
+
+                    break;
+
+
+                case "updateWeight":
+
+                    response = await api.updateWeight(
+                        values[0],
+                        values[1],
+                        values[2]
+                    );
+
+                    graphModified = true;
+
+                    break;
+
+
+                case "bfs":
+
+                    response = await api.runBFS(values[0]);
+
+                    setResult({
+                        title: "BFS Traversal",
+                        text: response.traversal.join(" → ")
+                    });
+
+                    setHighlightedNodes(response.traversal);
+
+                    break;
+
+
+                case "dfs":
+
+                    response = await api.runDFS(values[0]);
+
+                    setResult({
+                        title: "DFS Traversal",
+                        text: response.traversal.join(" → ")
+                    });
+
+                    setHighlightedNodes(response.traversal);
+
+                    break;
+
+
+                case "dijkstra": {
+
+                    response = await api.runDijkstra(
+                        values[0],
+                        values[1]
+                    );
+
+                    if (response.distance === -1) {
+
+                        setResult({
+                            title: "Dijkstra",
+                            text: "No path exists"
+                        });
+
+                        break;
+                    }
+
+                    setResult({
+                        title: "Dijkstra Shortest Path",
+
+                        text:
+                            `Path: ${response.path.join(" → ")}\n` +
+                            `Distance: ${response.distance}`
+                    });
+
+                    setHighlightedNodes(response.path);
+
+                    const pathEdges = [];
+
+                    for (let i = 0; i < response.path.length - 1; i++) {
+
+                        const u = response.path[i];
+                        const v = response.path[i + 1];
+
+                        pathEdges.push(edgeId(u, v));
+                    }
+
+                    setHighlightedEdges(pathEdges);
+
+                    break;
                 }
-            }));
 
-            // Convert edges into Cytoscape format
-            const edges = graph.edges.map(edge => ({
 
-                data: {
-                    id: `e-${edge.source}-${edge.target}`,
-                    source: String(edge.source),
-                    target: String(edge.target),
-                    weight: edge.weight
+                case "cycle":
+
+                    response = await api.detectCycle();
+
+                    setResult({
+                        title: "Cycle Detection",
+
+                        text: response.hasCycle
+                            ? "Cycle exists in the graph"
+                            : "No cycle exists in the graph"
+                    });
+
+                    break;
+
+
+                case "components": {
+
+                    response = await api.getComponents();
+
+                    const componentText = response.components
+                        .map((component, index) =>
+                            `Component ${index + 1}: ${component.join(", ")}`
+                        )
+                        .join("\n");
+
+                    setResult({
+
+                        title: "Connected Components",
+
+                        text:
+                            `Total: ${response.components.length}\n\n` +
+                            componentText +
+                            `\n\nConnected: ${response.connected ? "Yes" : "No"}` +
+                            `\nIsolated vertices: ${response.isolated.join(", ") || "None"}`
+                    });
+
+                    break;
                 }
-            }));
 
-            // Combine vertices and edges
-            setElements([...nodes, ...edges]);
 
-            // Update graph statistics
-            setVertexCount(graph.vertexCount);
-            setEdgeCount(graph.edgeCount);
+                default:
+
+                    throw new Error("Unknown operation");
+            }
+
+
+            // Refresh visualization after graph modification
+            if (graphModified) {
+
+                setMessage(response.message);
+
+                await loadGraph();
+            }
+            else {
+
+                setMessage("Algorithm executed successfully");
+            }
 
         }
         catch (err) {
 
             setError(err.message);
         }
+        finally {
+
+            setBusy(false);
+        }
     }
 
-    // Load graph when the application starts
-    useEffect(() => {
-
-        loadGraph();
-
-    }, []);
 
     return (
 
         <div className="app">
-
-            {/* Header */}
 
             <header className="header">
 
@@ -74,93 +326,49 @@ function App() {
             </header>
 
 
-            {/* Error Message */}
-
             {error && (
 
                 <p className="error-message">
-
                     {error}
-
                 </p>
             )}
 
 
             <div className="dashboard">
 
-                {/* Left Panel */}
+                <ControlPanel
+                    onAction={handleAction}
+                    busy={busy}
+                />
 
-                <aside className="control-panel">
-
-                    <h2>Graph Controls</h2>
-
-                    <button disabled>Add Vertex</button>
-
-                    <button disabled>Remove Vertex</button>
-
-                    <button disabled>Add Edge</button>
-
-                    <button disabled>Remove Edge</button>
-
-                    <button disabled>Update Weight</button>
-
-
-                    <h2>Algorithms</h2>
-
-                    <button disabled>BFS</button>
-
-                    <button disabled>DFS</button>
-
-                    <button disabled>Dijkstra</button>
-
-                    <button disabled>Detect Cycle</button>
-
-                    <button disabled>
-                        Connected Components
-                    </button>
-
-                </aside>
-
-
-                {/* Centre Panel */}
 
                 <main className="graph-panel">
 
                     <h2>Graph Visualization</h2>
 
-                    <GraphCanvas elements={elements} />
+                    <GraphCanvas
+                        elements={elements}
+                        highlightedNodes={highlightedNodes}
+                        highlightedEdges={highlightedEdges}
+                    />
+
+                    <div className="graph-legend">
+
+                        <span>🔵 Normal Vertex</span>
+
+                        <span>🟢 Highlighted Vertex</span>
+
+                    </div>
 
                 </main>
 
 
-                {/* Right Panel */}
-
-                <aside className="result-panel">
-
-                    <h2>Graph Statistics</h2>
-
-                    <div className="stat-card">
-
-                        <p>Total Vertices</p>
-
-                        <h1>{vertexCount}</h1>
-
-                    </div>
-
-                    <div className="stat-card">
-
-                        <p>Total Edges</p>
-
-                        <h1>{edgeCount}</h1>
-
-                    </div>
-
-
-                    <h2>Algorithm Results</h2>
-
-                    <p>No algorithm executed yet.</p>
-
-                </aside>
+                <ResultPanel
+                    vertexCount={vertexCount}
+                    edgeCount={edgeCount}
+                    result={result}
+                    message={message}
+                />
 
             </div>
 
